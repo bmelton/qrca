@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="Qrca logo: an orca with a QR corner marker for an eye" width="96">
+
 # Qrca
 
 A QR code studio inside [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer). Design a QR code plaque or sign in its own tab, press **Add to plate**, and print it. The base, the dots and the corner markers arrive as separate parts, so each one can have its own filament.
