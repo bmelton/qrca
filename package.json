@@ -1,0 +1,27 @@
+{
+  "name": "qrca",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && python3 pack.py",
+    "check": "node test/check.ts && node test/colors.ts",
+    "check:ui": "node test/ui.mjs && node test/ui.mjs dark"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "clipper-lib": "^6.4.2",
+    "d3-contour": "^4.0.3",
+    "earcut": "^3.3.0",
+    "fflate": "^0.8.4",
+    "opentype.js": "^2.0.2",
+    "qrcode-generator": "^2.0.4",
+    "zxing-wasm": "^3.1.9"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "playwright-core": "^1.66.1",
+    "svelte": "^5.63.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
