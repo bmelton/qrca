@@ -14,7 +14,7 @@ await p.addInitScript((dark) => {
 	window.orca = { onMessage: (f) => hs.push(f), postMessage: (d) => { window.sent.push(d); setTimeout(() => hs.forEach((h) => d.cmd === 'hello' ? h({ cmd: 'init', version: '0.1.0', state: null, printer }) : d.cmd === 'add' || d.cmd === 'save' ? h({ cmd: 'done', ok: true, text: 'Sent to Prepare.' }) : 0), 10); } };
 	document.addEventListener('DOMContentLoaded', () => { if (dark) document.documentElement.setAttribute('data-orca-theme', 'dark'); const s = document.createElement('style'); s.textContent = dark ? ':root{--orca-bg:#2d2d31;--orca-fg:#efeff0;--orca-accent:#00675b;color-scheme:dark}' : ':root{--orca-bg:#fff;--orca-fg:#262e30;--orca-accent:#009688;color-scheme:light}'; document.head.prepend(s); const d = document.createElement('style'); d.textContent = 'html,body{background:var(--orca-bg);color:var(--orca-fg);font-family:system-ui;font-size:13px}body{margin:0}button{color:#fff;background:var(--orca-accent);border:1px solid var(--orca-accent);border-radius:4px;padding:5px 14px}'; document.head.append(d); });
 }, dark);
-await p.goto(new URL('../dist/page.html', import.meta.url).href);
+await p.goto(new URL('../build/page.html', import.meta.url).href);
 const t = dark ? 'dark' : 'light', shot = (n) => p.screenshot({ path: at(`out/ui-${t}-${n}.png`) });
 await p.waitForSelector('.status.yes'); await shot(1);
 await p.click('.go'); await p.waitForSelector('.error[role=alert]');

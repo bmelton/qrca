@@ -71,12 +71,14 @@ You need a current Node.js, npm and Python 3.12 or later.
 
 ```sh
 npm ci
-npm run build      # writes qrca.py
+npm run build      # writes qrca.py and dist/qrca-<version>-any.py
 npm run check      # builds 281 designs and checks every part is closed and overlaps nothing
 npm run check:ui   # drives the page in Google Chrome
 ```
 
 `src/` is the studio page, `plugin.py` is the OrcaSlicer side, and `pack.py` puts them together into `qrca.py`. The version number is in `VERSION`.
+
+The file in `dist/` is the same plugin, named for publishing. To install by hand, use `qrca.py`: OrcaSlicer can't load a `.py` plugin whose file name has dots in it, like the ones in a version number. `any` means there is no compiled code for one kind of computer. Qrca itself still runs on macOS and Linux only.
 
 ## Credits
 
