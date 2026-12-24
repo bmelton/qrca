@@ -79,3 +79,7 @@ npm run check:ui   # drives the page in Google Chrome
 ## Credits
 
 Qrca includes other people's open source work, listed with licenses in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Qrca is an independent project and isn't affiliated with OrcaSlicer. QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+
+## License
+
+Qrca is free software under the [GNU Affero General Public License, version 3](LICENSE). The bundled works listed above keep their own licenses.

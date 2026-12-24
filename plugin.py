@@ -15,6 +15,9 @@ builds a 3MF whose parts (base, QR dots, corner frames, corner centers, frame, l
 OrcaSlicer 2.5 has no plugin call that adds a model. So the 3MF is offered for one download on this
 computer only, and OrcaSlicer is asked to open that link, which is the way it opens models from web sites.
 
+Copyright (C) 2026 bmelton. Qrca is free software under the GNU Affero General Public License, version 3,
+without any warranty. The source and the full license are at https://github.com/bmelton/qrca
+
 The page bundles open source libraries and a font. Their licenses are at the end of this file.
 """
 import base64

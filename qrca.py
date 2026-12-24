@@ -5,7 +5,7 @@
 # name = "Qrca"
 # description = "Design QR code plaques and signs, and add them to the plate as separate, colorable parts."
 # author = "Qrca"
-# version = "0.1.1"
+# version = "0.1.2"
 # ///
 """Qrca, a QR code studio for OrcaSlicer.
 
@@ -14,6 +14,9 @@ builds a 3MF whose parts (base, QR dots, corner frames, corner centers, frame, l
 
 OrcaSlicer 2.5 has no plugin call that adds a model. So the 3MF is offered for one download on this
 computer only, and OrcaSlicer is asked to open that link, which is the way it opens models from web sites.
+
+Copyright (C) 2026 bmelton. Qrca is free software under the GNU Affero General Public License, version 3,
+without any warranty. The source and the full license are at https://github.com/bmelton/qrca
 
 The page bundles open source libraries and a font. Their licenses are at the end of this file.
 """
@@ -31,7 +34,7 @@ from socketserver import TCPServer
 
 import orca
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 PORT = 53878  # fixed, like the file name: the permission has to name the exact command
 MODEL_NAME = "qrca-plaque.3mf"
 LINK = f"orcaslicer://open?file=http://127.0.0.1:{PORT}/{MODEL_NAME}"
