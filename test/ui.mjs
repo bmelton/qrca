@@ -1,6 +1,6 @@
 // Run: node test/ui.mjs [dark], after npm run build. Drives the packed page in Chrome with a stand-in for OrcaSlicer's bridge.
 import { chromium } from 'playwright-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const at = (f) => fileURLToPath(new URL('../' + f, import.meta.url));
 mkdirSync(at('out'), { recursive: true });
@@ -8,12 +8,12 @@ const dark = process.argv.includes('dark');
 const b = await chromium.launch({ channel: 'chrome', args: process.getuid?.() === 0 ? ['--no-sandbox'] : [] });
 const p = await b.newPage({ viewport: { width: 1300, height: 860 } });
 const errs = []; p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-await p.addInitScript((dark) => {
+await p.addInitScript(([dark, reader]) => {
 	const hs = []; window.sent = [];
 	const printer = { filaments: [{ hex: '#1F1F1F', name: 'Snapmaker PLA' }, { hex: '#F4F4F0', name: 'Snapmaker PLA' }, { hex: '#D93A2B', name: 'Snapmaker PETG' }, { hex: '#1C6FD1', name: 'Snapmaker PLA' }], nozzles: 4, bed: [270, 270] };
-	window.orca = { onMessage: (f) => hs.push(f), postMessage: (d) => { window.sent.push(d); setTimeout(() => hs.forEach((h) => d.cmd === 'hello' ? h({ cmd: 'init', version: '0.1.0', state: null, printer }) : d.cmd === 'add' || d.cmd === 'save' ? h({ cmd: 'done', ok: true, text: 'Sent to Prepare.' }) : 0), 10); } };
+	window.orca = { onMessage: (f) => hs.push(f), postMessage: (d) => { window.sent.push(d); setTimeout(() => hs.forEach((h) => d.cmd === 'hello' ? h({ cmd: 'init', version: '0.1.0', state: null, printer }) : d.cmd === 'reader' ? h({ cmd: 'reader', file: reader }) : d.cmd === 'add' || d.cmd === 'save' ? h({ cmd: 'done', ok: true, text: 'Sent to Prepare.' }) : 0), 10); } };
 	document.addEventListener('DOMContentLoaded', () => { if (dark) document.documentElement.setAttribute('data-orca-theme', 'dark'); const s = document.createElement('style'); s.textContent = dark ? ':root{--orca-bg:#2d2d31;--orca-fg:#efeff0;--orca-accent:#00675b;color-scheme:dark}' : ':root{--orca-bg:#fff;--orca-fg:#262e30;--orca-accent:#009688;color-scheme:light}'; document.head.prepend(s); const d = document.createElement('style'); d.textContent = 'html,body{background:var(--orca-bg);color:var(--orca-fg);font-family:system-ui;font-size:13px}body{margin:0}button{color:#fff;background:var(--orca-accent);border:1px solid var(--orca-accent);border-radius:4px;padding:5px 14px}'; document.head.append(d); });
-}, dark);
+}, [dark, readFileSync(at('build/reader.txt'), 'utf8')]);
 await p.goto(new URL('../build/page.html', import.meta.url).href);
 const t = dark ? 'dark' : 'light', shot = (n) => p.screenshot({ path: at(`out/ui-${t}-${n}.png`) });
 await p.waitForSelector('.status.yes'); await shot(1);

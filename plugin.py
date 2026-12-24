@@ -29,6 +29,7 @@ import subprocess
 import sys
 import threading
 import traceback
+import uuid
 from http.server import BaseHTTPRequestHandler
 from socketserver import TCPServer
 
@@ -38,27 +39,87 @@ VERSION = "__VERSION__"
 PORT = 53878  # fixed, like the file name: the permission has to name the exact command
 MODEL_NAME = "qrca-plaque.3mf"
 LINK = f"orcaslicer://open?file=http://127.0.0.1:{PORT}/{MODEL_NAME}"
-DOWNLOADS = os.path.join(os.path.expanduser("~"), "Downloads")
 MARK = "__MARK__"
+WINDOWS = sys.platform == "win32"
+
+
+def downloads():
+    """The Downloads folder. Windows lets people move it, so ask there."""
+    if WINDOWS:
+        folder = ctypes.c_wchar_p()
+        downloads_id = (ctypes.c_byte * 16).from_buffer_copy(uuid.UUID("374DE290-123F-4565-9164-39C4925E467B").bytes_le)
+        found = ctypes.WinDLL("shell32").SHGetKnownFolderPath(ctypes.byref(downloads_id), 0, None, ctypes.byref(folder))
+        path = folder.value
+        ctypes.WinDLL("ole32").CoTaskMemFree(folder)
+        if found == 0 and path:
+            return path
+    return os.path.join(os.path.expanduser("~"), "Downloads")
+
+
+DOWNLOADS = downloads()
 
 
 # ---- hand-off to the OrcaSlicer that is running this plugin ----
 
-def app_path():
-    """The app to address, so that another installed slicer never answers instead."""
+def open_command():
+    """The command that passes the link on. It names this app, so another installed slicer never answers instead."""
+    if WINDOWS:
+        return None  # there the link goes straight to the window, see tell_window
     if sys.platform == "darwin":
         size = ctypes.c_uint32(4096)
         buffer = ctypes.create_string_buffer(size.value)
         if ctypes.CDLL(None)._NSGetExecutablePath(buffer, ctypes.byref(size)) != 0:
             raise RuntimeError("Could not find the OrcaSlicer app.")
-        return os.path.realpath(os.fsdecode(buffer.value)).split(".app/")[0] + ".app"
-    if sys.platform.startswith("linux"):
-        return os.path.realpath("/proc/self/exe")
-    raise RuntimeError("Qrca runs on macOS and Linux for now.")
+        app = os.path.realpath(os.fsdecode(buffer.value)).split(".app/")[0] + ".app"
+        return ["/usr/bin/open", "-a", app, LINK]
+    # OrcaSlicer only looks for --single-instance after "--". With it, the launched copy passes the link
+    # to this one and exits, whatever "Allow only one OrcaSlicer instance" says in Preferences.
+    return [os.path.realpath("/proc/self/exe"), "--", "--single-instance", LINK]
 
 
-# Linux needs "Allow only one OrcaSlicer instance" in Preferences.
-OPEN = ["/usr/bin/open", "-a", app_path(), LINK] if sys.platform == "darwin" else [app_path(), LINK]
+OPEN = open_command()
+
+
+def run_command():
+    code = subprocess.Popen(OPEN).wait(timeout=30)
+    # On Linux the launched copy exits with an error code once it has passed the link on.
+    if code != 0 and sys.platform == "darwin":
+        raise RuntimeError(f"macOS could not pass the plaque to OrcaSlicer (code {code}).")
+
+
+def tell_window():
+    """Windows: sends the link to this OrcaSlicer's main window, the way a second copy of the app would."""
+    from ctypes import wintypes
+
+    class CopyData(ctypes.Structure):
+        _fields_ = [("kind", ctypes.c_size_t), ("size", wintypes.DWORD), ("data", ctypes.c_void_p)]
+
+    visitor = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.EnumWindows.argtypes = [visitor, wintypes.LPARAM]
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetPropW.argtypes = [wintypes.HWND, wintypes.LPCWSTR]
+    user32.GetPropW.restype = wintypes.HANDLE
+    user32.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, ctypes.c_void_p,
+                                           wintypes.UINT, wintypes.UINT, ctypes.c_void_p]
+    user32.SendMessageTimeoutW.restype = ctypes.c_ssize_t
+    windows = []
+
+    def visit(window, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(window, ctypes.byref(owner))
+        if owner.value == os.getpid() and user32.GetPropW(window, "Instance_Hash_Major"):  # only the main window has it
+            windows.append(window)
+        return True
+
+    user32.EnumWindows(visitor(visit), 0)
+    if not windows:
+        raise RuntimeError("Could not find the OrcaSlicer window.")
+    text = ctypes.create_unicode_buffer(f"orca-slicer;{LINK}")  # a command line: the app, then what to open
+    data = CopyData(1, ctypes.sizeof(text), ctypes.addressof(text))
+    WM_COPYDATA, SMTO_NORMAL = 0x004A, 0
+    if not user32.SendMessageTimeoutW(windows[0], WM_COPYDATA, 0, ctypes.byref(data), SMTO_NORMAL, 30000, None):
+        raise RuntimeError("OrcaSlicer did not answer. Try again.")
 
 
 def hand_over(model):
@@ -81,15 +142,15 @@ def hand_over(model):
             pass
 
     class Server(TCPServer):
-        allow_reuse_address = True
+        allow_reuse_address = not WINDOWS  # there it would let two programs share the port
 
     with Server(("127.0.0.1", PORT), Handler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            code = subprocess.Popen(OPEN).wait(timeout=30)
-            # On Linux the launched copy exits with an error code once it has passed the link on.
-            if code != 0 and sys.platform == "darwin":
-                raise RuntimeError(f"macOS could not pass the plaque to OrcaSlicer (code {code}).")
+            if WINDOWS:
+                tell_window()
+            else:
+                run_command()
             if not fetched.wait(30):
                 raise RuntimeError("OrcaSlicer did not pick the plaque up. Try again.")
         finally:
@@ -174,6 +235,8 @@ class Studio(orca.pages.PagesPluginCapabilityBase):
             self.post_message({"cmd": "init", "version": VERSION, "state": state, "printer": self.printer_now()})
         elif command == "printer":
             self.post_message({"cmd": "printer", "printer": self.printer_now()})
+        elif command == "reader":
+            self.post_message({"cmd": "reader", "file": READER.replace("\n", "")})
         elif command == "state":
             path = self.state_file()
             with open(path + ".new", "w", encoding="utf-8") as f:
@@ -215,7 +278,7 @@ class Studio(orca.pages.PagesPluginCapabilityBase):
 class Qrca(orca.base):
     def register_capabilities(self):
         orca.request_permissions(
-            process=[repr(OPEN)],
+            process=[repr(OPEN)] if OPEN else [],
             network=["http://127.0.0.1"],
             threading=True,
             fs_readwrite=[os.path.join(DOWNLOADS, "*")],
@@ -226,6 +289,11 @@ class Qrca(orca.base):
 # The studio page: HTML, gzipped, base64.
 PAGE = """
 __PAGE__
+"""
+
+# The QR code reader for the scan check: WebAssembly, gzipped, base64.
+READER = """
+__READER__
 """
 
 __NOTICES__

@@ -21,14 +21,14 @@ Your design is still there when you reopen OrcaSlicer.
 
 ## Install
 
-You need OrcaSlicer 2.5.4 on macOS or Linux. Windows isn't supported yet.
+You need OrcaSlicer 2.5.0 or later on macOS, Linux or Windows.
+
+**Windows support is new and hasn't been tried on a Windows PC yet.** If you try it, please [open an issue](https://github.com/bmelton/qrca/issues) and say how it went.
 
 1. Download [`qrca.py`](qrca.py).
-2. In OrcaSlicer, open **Plugins**. It's in the **File** menu on a Mac and in the main menu on Linux.
+2. In OrcaSlicer, open **Plugins**. It's in the **File** menu on a Mac. On Linux and Windows, it's in the menu beside **File**.
 3. Open the menu beside the install button, choose **Install local plugin**, and pick `qrca.py`.
 4. Turn Qrca on and allow the permissions it asks for. The **Qrca** tab appears at the top. If it doesn't, restart OrcaSlicer.
-
-On Linux, also turn on **Allow only one OrcaSlicer instance** in Preferences. Without it, the plaque can open in a second window.
 
 ## Print a plaque
 
@@ -56,7 +56,7 @@ Each of these is a separate part of one object in OrcaSlicer:
 
 | Permission | Why Qrca asks for it |
 | --- | --- |
-| Run one command | To ask OrcaSlicer to open the plaque you made |
+| Run one command | To ask OrcaSlicer to open the plaque you made (macOS and Linux only) |
 | Network, `127.0.0.1` only | To hand the plaque over inside your computer |
 | Threads | To keep OrcaSlicer responsive while it works |
 | Your Downloads folder | To save copies there |
@@ -78,7 +78,7 @@ npm run check:ui   # drives the page in Google Chrome
 
 `src/` is the studio page, `plugin.py` is the OrcaSlicer side, and `pack.py` puts them together into `qrca.py`. The version number is in `VERSION`.
 
-The file in `dist/` is the same plugin, named for publishing. To install by hand, use `qrca.py`: OrcaSlicer can't load a `.py` plugin whose file name has dots in it, like the ones in a version number. `any` means there is no compiled code for one kind of computer. Qrca itself still runs on macOS and Linux only.
+The file in `dist/` is the same plugin, named for publishing. To install by hand, use `qrca.py`: OrcaSlicer can't load a `.py` plugin whose file name has dots in it, like the ones in a version number. `any` means it's the same file for every system.
 
 ## Credits
 
